@@ -1,0 +1,9 @@
+{
+  "extends": "@dap-barber/tsconfig/nextjs.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "lib": ["dom", "dom.iterable", "ES2022"],
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
+}

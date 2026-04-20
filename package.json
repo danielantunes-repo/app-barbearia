@@ -1,0 +1,40 @@
+{
+  "name": "dap-barber",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SaaS para gestao de barbearias — agenda, clientes, caixa e relatorios",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c cyan,magenta \"yarn dev:api\" \"yarn dev:web\"",
+    "dev:api": "yarn workspace @dap-barber/api dev",
+    "dev:web": "yarn workspace @dap-barber/web dev",
+    "dev:notifier": "yarn workspace @dap-barber/notifier dev",
+    "build": "yarn workspaces run build",
+    "lint": "yarn workspaces run lint",
+    "test": "yarn workspaces run test",
+    "type-check": "yarn workspaces run type-check",
+    "db:generate": "prisma generate --schema=packages/database/prisma/schema.prisma",
+    "db:migrate": "prisma migrate dev --schema=packages/database/prisma/schema.prisma",
+    "db:migrate:deploy": "prisma migrate deploy --schema=packages/database/prisma/schema.prisma",
+    "db:studio": "prisma studio --schema=packages/database/prisma/schema.prisma",
+    "db:seed": "yarn workspace @dap-barber/database tsx prisma/seed.ts",
+    "db:reset": "prisma migrate reset --schema=packages/database/prisma/schema.prisma",
+    "verify:all": "yarn type-check && yarn lint && yarn build && yarn test",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prisma": "^6.2.1",
+    "typescript": "^5.7.2",
+    "prettier": "^3.4.2"
+  },
+  "packageManager": "yarn@1.22.22",
+  "engines": {
+    "node": ">=20.0.0",
+    "yarn": ">=1.22.0"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@dap-barber/tsconfig",
+  "version": "1.0.0",
+  "private": true,
+  "files": [
+    "base.json",
+    "nestjs.json",
+    "nextjs.json",
+    "library.json"
+  ]
+}

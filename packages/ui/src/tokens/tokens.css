@@ -1,0 +1,120 @@
+/*
+ * Dap Barber — Design tokens
+ * OKLCH palette inspired by Navalha mockup (warm cream/near-black),
+ * plus dashboard surface scale for day/sunset/night themes.
+ */
+
+@theme {
+  /* ======== Brand (60-30-10) ======== */
+  --color-brand-50:  oklch(0.985 0.004 85);
+  --color-brand-100: oklch(0.96  0.006 85);
+  --color-brand-200: oklch(0.92  0.010 85);
+  --color-brand-300: oklch(0.85  0.015 85);
+  --color-brand-400: oklch(0.70  0.020 85);
+  --color-brand-500: oklch(0.55  0.025 85);
+  --color-brand-600: oklch(0.40  0.020 85);
+  --color-brand-700: oklch(0.28  0.015 85);
+  --color-brand-800: oklch(0.18  0.010 85);
+  --color-brand-900: oklch(0.10  0.008 85);
+  --color-brand-950: oklch(0.05  0.004 85);
+
+  /* ======== Admin theme (DAY — default light) ======== */
+  --color-admin-bg:              oklch(0.98 0.004 85);
+  --color-admin-surface:         oklch(1.00 0     0);
+  --color-admin-surface-hover:   oklch(0.97 0.004 85);
+  --color-admin-surface-muted:   oklch(0.95 0.006 85);
+  --color-admin-border:          oklch(0.90 0.008 85);
+  --color-admin-border-strong:   oklch(0.82 0.010 85);
+  --color-admin-text:            oklch(0.18 0.008 85);
+  --color-admin-text-secondary:  oklch(0.42 0.010 85);
+  --color-admin-text-muted:      oklch(0.58 0.010 85);
+
+  --color-admin-primary:         oklch(0.15 0.010 85);
+  --color-admin-primary-hover:   oklch(0.22 0.012 85);
+  --color-admin-primary-text:    oklch(1.00 0     0);
+
+  --color-admin-accent:          oklch(0.62 0.16 45);
+  --color-admin-accent-soft:     oklch(0.95 0.030 45);
+  --color-admin-accent-text:     oklch(0.30 0.10 45);
+
+  --color-admin-success:         oklch(0.60 0.14 150);
+  --color-admin-success-soft:    oklch(0.95 0.030 150);
+  --color-admin-warning:         oklch(0.70 0.14 75);
+  --color-admin-warning-soft:    oklch(0.96 0.035 75);
+  --color-admin-danger:          oklch(0.58 0.20 25);
+  --color-admin-danger-soft:     oklch(0.95 0.040 25);
+  --color-admin-info:            oklch(0.62 0.13 230);
+  --color-admin-info-soft:       oklch(0.96 0.025 230);
+
+  /* ======== Typography ======== */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --font-display: var(--font-mono);
+
+  /* ======== Radii ======== */
+  --radius-xs:   4px;
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
+  --radius-xl:   20px;
+  --radius-pill: 9999px;
+
+  /* ======== Shadows (soft, monochrome) ======== */
+  --shadow-sm: 0 1px 2px 0 oklch(0.15 0.01 85 / 0.04);
+  --shadow-md: 0 2px 8px -2px oklch(0.15 0.01 85 / 0.06);
+  --shadow-lg: 0 8px 24px -8px oklch(0.15 0.01 85 / 0.10);
+}
+
+/*
+ * Semantic spacing scale — FORA do @theme para nao colidir com o namespace
+ * --spacing-* do Tailwind v4 (que e usado em max-w-*, w-*, h-*, etc).
+ * Use com arbitrary values: p-[var(--spacing-md)]
+ */
+:root {
+  --spacing-xs:  8px;
+  --spacing-sm:  16px;
+  --spacing-md:  24px;
+  --spacing-lg:  32px;
+  --spacing-xl:  48px;
+  --spacing-2xl: 64px;
+  --spacing-3xl: 96px;
+}
+
+/* ======== Sunset theme ======== */
+.admin-theme-sunset {
+  --color-admin-bg:             oklch(0.96 0.020 55);
+  --color-admin-surface:        oklch(0.99 0.010 55);
+  --color-admin-surface-hover:  oklch(0.94 0.020 55);
+  --color-admin-surface-muted:  oklch(0.92 0.025 55);
+  --color-admin-border:         oklch(0.87 0.030 55);
+  --color-admin-border-strong:  oklch(0.78 0.040 55);
+  --color-admin-text:           oklch(0.22 0.020 40);
+  --color-admin-text-secondary: oklch(0.45 0.025 40);
+  --color-admin-text-muted:     oklch(0.60 0.025 40);
+  --color-admin-primary:        oklch(0.35 0.08 40);
+  --color-admin-primary-hover:  oklch(0.28 0.10 40);
+  --color-admin-accent:         oklch(0.58 0.19 40);
+  --color-admin-accent-soft:    oklch(0.90 0.04 40);
+}
+
+/* ======== Night theme ======== */
+.admin-theme-night {
+  --color-admin-bg:             oklch(0.14 0.010 260);
+  --color-admin-surface:        oklch(0.19 0.012 260);
+  --color-admin-surface-hover:  oklch(0.23 0.014 260);
+  --color-admin-surface-muted:  oklch(0.26 0.016 260);
+  --color-admin-border:         oklch(0.30 0.018 260);
+  --color-admin-border-strong:  oklch(0.40 0.020 260);
+  --color-admin-text:           oklch(0.95 0.005 260);
+  --color-admin-text-secondary: oklch(0.78 0.010 260);
+  --color-admin-text-muted:     oklch(0.62 0.012 260);
+  --color-admin-primary:        oklch(0.96 0.004 260);
+  --color-admin-primary-hover:  oklch(0.90 0.006 260);
+  --color-admin-primary-text:   oklch(0.15 0.010 260);
+  --color-admin-accent:         oklch(0.72 0.16 45);
+  --color-admin-accent-soft:    oklch(0.30 0.08 45);
+  --color-admin-success:        oklch(0.72 0.14 150);
+  --color-admin-warning:        oklch(0.78 0.14 75);
+  --color-admin-danger:         oklch(0.70 0.18 25);
+}

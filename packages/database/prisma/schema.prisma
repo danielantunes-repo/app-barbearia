@@ -1,0 +1,526 @@
+// Dap Barber — Prisma schema
+// Multi-tenant (by Barbershop), soft delete everywhere, audit log, UUIDs.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =====================================================================
+// ENUMS
+// =====================================================================
+
+enum UserRole {
+  OWNER
+  ADMIN
+  BARBER
+  CLIENT
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  PENDING
+}
+
+enum ThemePreference {
+  DAY
+  SUNSET
+  NIGHT
+}
+
+enum AuthProvider {
+  LOCAL
+  GOOGLE
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum TransactionStatus {
+  OPEN
+  PAID
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  PIX
+  CREDIT_CARD
+  DEBIT_CARD
+  CASH
+  OTHER
+}
+
+enum ServiceCategory {
+  HAIRCUT
+  BEARD
+  COMBO
+  TREATMENT
+  COLOR
+  OTHER
+}
+
+enum WeekDay {
+  SUNDAY
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+}
+
+// =====================================================================
+// USERS & AUTH
+// =====================================================================
+
+model User {
+  id              String          @id @default(uuid()) @db.Uuid
+  email           String          @unique
+  passwordHash    String?         @map("password_hash")
+  name            String
+  phone           String?
+  avatarUrl       String?         @map("avatar_url")
+  role            UserRole        @default(CLIENT)
+  status          UserStatus      @default(ACTIVE)
+  theme           ThemePreference @default(DAY)
+  authProvider    AuthProvider    @default(LOCAL) @map("auth_provider")
+  googleId        String?         @unique @map("google_id")
+  emailVerifiedAt DateTime?       @map("email_verified_at")
+  lastLoginAt     DateTime?       @map("last_login_at")
+
+  barbershopId String?     @map("barbershop_id") @db.Uuid
+  barbershop   Barbershop? @relation(fields: [barbershopId], references: [id], onDelete: SetNull)
+
+  barberProfile   Barber?
+  clientProfile   Client?
+  refreshTokens   RefreshToken[]
+  createdAppointments Appointment[] @relation("AppointmentCreatedBy")
+  auditLogs       AuditLog[]
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([email])
+  @@index([barbershopId])
+  @@index([role])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  userAgent String?   @map("user_agent")
+  ipAddress String?   @map("ip_address")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+// =====================================================================
+// BARBERSHOP (tenant root)
+// =====================================================================
+
+model Barbershop {
+  id          String  @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String  @unique
+  description String?
+  logoUrl     String? @map("logo_url")
+  coverUrl    String? @map("cover_url")
+  email       String?
+  phone       String?
+  cnpj        String? @unique
+  addressLine String? @map("address_line")
+  city        String?
+  state       String?
+  zipCode     String? @map("zip_code")
+  latitude    Decimal? @db.Decimal(10, 7)
+  longitude   Decimal? @db.Decimal(10, 7)
+  timezone    String  @default("America/Sao_Paulo")
+  currency    String  @default("BRL")
+  active      Boolean @default(true)
+
+  users            User[]
+  barbers          Barber[]
+  clients          Client[]
+  services         Service[]
+  appointments     Appointment[]
+  transactions     Transaction[]
+  businessHours    BusinessHour[]
+  loyaltyRules     LoyaltyRule[]
+  categories       ServiceCategoryItem[]
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([slug])
+  @@index([deletedAt])
+  @@map("barbershops")
+}
+
+model BusinessHour {
+  id           String     @id @default(uuid()) @db.Uuid
+  barbershopId String     @map("barbershop_id") @db.Uuid
+  barbershop   Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+
+  weekday   WeekDay
+  openTime  String  @map("open_time")
+  closeTime String  @map("close_time")
+  isClosed  Boolean @default(false) @map("is_closed")
+
+  @@unique([barbershopId, weekday])
+  @@index([barbershopId])
+  @@map("business_hours")
+}
+
+// =====================================================================
+// BARBERS
+// =====================================================================
+
+model Barber {
+  id           String     @id @default(uuid()) @db.Uuid
+  userId       String     @unique @map("user_id") @db.Uuid
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  barbershopId String     @map("barbershop_id") @db.Uuid
+  barbershop   Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+
+  displayName    String  @map("display_name")
+  bio            String?
+  specialties    String[]
+  commissionRate Decimal @default(0.5) @map("commission_rate") @db.Decimal(5, 4)
+  active         Boolean @default(true)
+  rating         Decimal @default(0) @db.Decimal(3, 2)
+  totalRatings   Int     @default(0) @map("total_ratings")
+
+  appointments Appointment[]
+  services     BarberService[]
+  schedules    BarberSchedule[]
+  transactions Transaction[]
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([barbershopId])
+  @@index([userId])
+  @@index([active])
+  @@index([deletedAt])
+  @@map("barbers")
+}
+
+model BarberSchedule {
+  id       String  @id @default(uuid()) @db.Uuid
+  barberId String  @map("barber_id") @db.Uuid
+  barber   Barber  @relation(fields: [barberId], references: [id], onDelete: Cascade)
+
+  weekday   WeekDay
+  startTime String  @map("start_time")
+  endTime   String  @map("end_time")
+  isWorking Boolean @default(true) @map("is_working")
+
+  @@unique([barberId, weekday])
+  @@index([barberId])
+  @@map("barber_schedules")
+}
+
+model BarberService {
+  barberId  String  @map("barber_id") @db.Uuid
+  barber    Barber  @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  serviceId String  @map("service_id") @db.Uuid
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  customPrice    Decimal? @map("custom_price") @db.Decimal(10, 2)
+  customDuration Int?     @map("custom_duration")
+
+  @@id([barberId, serviceId])
+  @@index([serviceId])
+  @@map("barber_services")
+}
+
+// =====================================================================
+// CLIENTS
+// =====================================================================
+
+model Client {
+  id           String     @id @default(uuid()) @db.Uuid
+  userId       String?    @unique @map("user_id") @db.Uuid
+  user         User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  barbershopId String     @map("barbershop_id") @db.Uuid
+  barbershop   Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+
+  name          String
+  email         String?
+  phone         String
+  birthDate     DateTime? @map("birth_date") @db.Date
+  notes         String?
+  loyaltyPoints Int       @default(0) @map("loyalty_points")
+  totalVisits   Int       @default(0) @map("total_visits")
+  totalSpent    Decimal   @default(0) @map("total_spent") @db.Decimal(12, 2)
+  lastVisitAt   DateTime? @map("last_visit_at")
+  tags          String[]
+
+  appointments Appointment[]
+  transactions Transaction[]
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@unique([barbershopId, phone])
+  @@index([barbershopId])
+  @@index([email])
+  @@index([phone])
+  @@index([deletedAt])
+  @@map("clients")
+}
+
+model LoyaltyRule {
+  id            String     @id @default(uuid()) @db.Uuid
+  barbershopId  String     @map("barbershop_id") @db.Uuid
+  barbershop    Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  pointsPerReal Decimal    @default(1) @map("points_per_real") @db.Decimal(5, 2)
+  freeServiceAfter Int     @default(10) @map("free_service_after")
+  active        Boolean    @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([barbershopId])
+  @@map("loyalty_rules")
+}
+
+// =====================================================================
+// SERVICES
+// =====================================================================
+
+model ServiceCategoryItem {
+  id           String     @id @default(uuid()) @db.Uuid
+  barbershopId String     @map("barbershop_id") @db.Uuid
+  barbershop   Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  name         String
+  icon         String?
+  order        Int        @default(0)
+  active       Boolean    @default(true)
+
+  services Service[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([barbershopId, name])
+  @@index([barbershopId])
+  @@map("service_categories")
+}
+
+model Service {
+  id           String          @id @default(uuid()) @db.Uuid
+  barbershopId String          @map("barbershop_id") @db.Uuid
+  barbershop   Barbershop      @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  categoryId   String?         @map("category_id") @db.Uuid
+  category     ServiceCategoryItem? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  name        String
+  description String?
+  type        ServiceCategory @default(HAIRCUT)
+  price       Decimal         @db.Decimal(10, 2)
+  durationMin Int             @map("duration_min")
+  imageUrl    String?         @map("image_url")
+  active      Boolean         @default(true)
+  order       Int             @default(0)
+
+  appointments     AppointmentService[]
+  transactionItems TransactionItem[]
+  barbers          BarberService[]
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([barbershopId])
+  @@index([active])
+  @@index([deletedAt])
+  @@map("services")
+}
+
+// =====================================================================
+// APPOINTMENTS
+// =====================================================================
+
+model Appointment {
+  id           String     @id @default(uuid()) @db.Uuid
+  barbershopId String     @map("barbershop_id") @db.Uuid
+  barbershop   Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  barberId     String     @map("barber_id") @db.Uuid
+  barber       Barber     @relation(fields: [barberId], references: [id], onDelete: Restrict)
+  clientId     String     @map("client_id") @db.Uuid
+  client       Client     @relation(fields: [clientId], references: [id], onDelete: Restrict)
+
+  createdById String? @map("created_by_id") @db.Uuid
+  createdBy   User?   @relation("AppointmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  startAt      DateTime          @map("start_at")
+  endAt        DateTime          @map("end_at")
+  status       AppointmentStatus @default(SCHEDULED)
+  totalPrice   Decimal           @map("total_price") @db.Decimal(10, 2)
+  totalDuration Int              @map("total_duration")
+  notes        String?
+  cancellationReason String?     @map("cancellation_reason")
+  cancelledAt  DateTime?         @map("cancelled_at")
+  confirmedAt  DateTime?         @map("confirmed_at")
+  completedAt  DateTime?         @map("completed_at")
+
+  services    AppointmentService[]
+  transaction Transaction?
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([barbershopId])
+  @@index([barberId, startAt])
+  @@index([clientId])
+  @@index([status])
+  @@index([startAt])
+  @@index([deletedAt])
+  @@map("appointments")
+}
+
+model AppointmentService {
+  id            String      @id @default(uuid()) @db.Uuid
+  appointmentId String      @map("appointment_id") @db.Uuid
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  serviceId     String      @map("service_id") @db.Uuid
+  service       Service     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  price         Decimal     @db.Decimal(10, 2)
+  durationMin   Int         @map("duration_min")
+  order         Int         @default(0)
+
+  @@index([appointmentId])
+  @@index([serviceId])
+  @@map("appointment_services")
+}
+
+// =====================================================================
+// TRANSACTIONS (COMANDA / CAIXA)
+// =====================================================================
+
+model Transaction {
+  id            String            @id @default(uuid()) @db.Uuid
+  barbershopId  String            @map("barbershop_id") @db.Uuid
+  barbershop    Barbershop        @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  appointmentId String?           @unique @map("appointment_id") @db.Uuid
+  appointment   Appointment?      @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  barberId      String?           @map("barber_id") @db.Uuid
+  barber        Barber?           @relation(fields: [barberId], references: [id], onDelete: SetNull)
+  clientId      String?           @map("client_id") @db.Uuid
+  client        Client?           @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  code           String            @unique
+  status         TransactionStatus @default(OPEN)
+  subtotal       Decimal           @db.Decimal(12, 2)
+  discount       Decimal           @default(0) @db.Decimal(12, 2)
+  tip            Decimal           @default(0) @db.Decimal(12, 2)
+  total          Decimal           @db.Decimal(12, 2)
+  commissionAmount Decimal         @default(0) @map("commission_amount") @db.Decimal(12, 2)
+  paidAt         DateTime?         @map("paid_at")
+  cancelledAt    DateTime?         @map("cancelled_at")
+  notes          String?
+
+  items    TransactionItem[]
+  payments Payment[]
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([barbershopId])
+  @@index([status])
+  @@index([clientId])
+  @@index([barberId])
+  @@index([paidAt])
+  @@index([deletedAt])
+  @@map("transactions")
+}
+
+model TransactionItem {
+  id            String      @id @default(uuid()) @db.Uuid
+  transactionId String      @map("transaction_id") @db.Uuid
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  serviceId     String?     @map("service_id") @db.Uuid
+  service       Service?    @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  description String
+  unitPrice   Decimal @map("unit_price") @db.Decimal(10, 2)
+  quantity    Int     @default(1)
+  total       Decimal @db.Decimal(12, 2)
+
+  @@index([transactionId])
+  @@map("transaction_items")
+}
+
+model Payment {
+  id            String        @id @default(uuid()) @db.Uuid
+  transactionId String        @map("transaction_id") @db.Uuid
+  transaction   Transaction   @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  method     PaymentMethod
+  amount     Decimal       @db.Decimal(12, 2)
+  pixQrCode  String?       @map("pix_qr_code")
+  pixTxid    String?       @map("pix_txid")
+  cardLast4  String?       @map("card_last4")
+  receivedAt DateTime      @default(now()) @map("received_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([transactionId])
+  @@index([method])
+  @@map("payments")
+}
+
+// =====================================================================
+// AUDIT LOG
+// =====================================================================
+
+model AuditLog {
+  id         String  @id @default(uuid()) @db.Uuid
+  userId     String? @map("user_id") @db.Uuid
+  user       User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String  @map("entity_type")
+  entityId   String  @map("entity_id")
+  oldValues  Json?   @map("old_values")
+  newValues  Json?   @map("new_values")
+  ipAddress  String? @map("ip_address")
+  userAgent  String? @map("user_agent")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
